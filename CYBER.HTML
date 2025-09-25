@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Network Packet Sniffer</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #0f2027 0%, #203a43 50%, #2c5364 100%);
+            color: #fff;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            color: #4ecdc4;
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            color: #c9d6df;
+        }
+        
+        .content {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .panel {
+            flex: 1;
+            min-width: 300px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+        }
+        
+        .panel h2 {
+            color: #4ecdc4;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #4ecdc4;
+            display: flex;
+            align-items: center;
+        }
+        
+        .panel h2 i {
+            margin-right: 10px;
+        }
+        
+        .code-container {
+            background: #1e1e1e;
+            border-radius: 10px;
+            padding: 15px;
+            overflow-x: auto;
+            margin-bottom: 20px;
+        }
+        
+        pre {
+            color: #d4d4d4;
+            font-family: 'Consolas', 'Monaco', monospace;
+            line-height: 1.5;
+            tab-size: 4;
+            -moz-tab-size: 4;
+            white-space: pre-wrap;
+        }
+        
+        .code-keyword {
+            color: #569cd6;
+        }
+        
+        .code-function {
+            color: #dcdcaa;
+        }
+        
+        .code-string {
+            color: #ce9178;
+        }
+        
+        .code-comment {
+            color: #6a9955;
+        }
+        
+        .code-var {
+            color: #9cdcfe;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        button {
+            padding: 12px 20px;
+            background: #4ecdc4;
+            color: #000;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+        }
+        
+        button i {
+            margin-right: 8px;
+        }
+        
+        button:hover {
+            background: #ff6b6b;
+            transform: translateY(-2px);
+        }
+        
+        button.stop {
+            background: #ff6b6b;
+        }
+        
+        .packet-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        
+        .packet-table th, .packet-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .packet-table th {
+            background-color: rgba(0, 0, 0, 0.2);
+            font-weight: 600;
+            color: #4ecdc4;
+        }
+        
+        .packet-table tr:hover {
+            background-color: rgba(78, 205, 196, 0.1);
+        }
+        
+        .protocol {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        
+        .protocol.tcp {
+            background-color: rgba(78, 205, 196, 0.2);
+            color: #4ecdc4;
+        }
+        
+        .protocol.udp {
+            background-color: rgba(255, 107, 107, 0.2);
+            color: #ff6b6b;
+        }
+        
+        .protocol.icmp {
+            background-color: rgba(255, 173, 96, 0.2);
+            color: #ffad60;
+        }
+        
+        .protocol.http {
+            background-color: rgba(96, 173, 255, 0.2);
+            color: #60adff;
+        }
+        
+        .packet-details {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+            display: none;
+        }
+        
+        .packet-details h3 {
+            margin-bottom: 15px;
+            color: #4ecdc4;
+        }
+        
+        .detail-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+        
+        .detail-item {
+            margin-bottom: 10px;
+        }
+        
+        .detail-label {
+            font-weight: 600;
+            color: #c9d6df;
+            margin-bottom: 5px;
+        }
+        
+        .detail-value {
+            color: #fff;
+            word-break: break-all;
+        }
+        
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .stat {
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: #4ecdc4;
+        }
+        
+        .stat-label {
+            font-size: 14px;
+            color: #c9d6df;
+        }
+        
+        @media (max-width: 768px) {
+            .content {
+                flex-direction: column;
+            }
+            
+            .detail-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-network-wired"></i> Network Packet Sniffer</h1>
+            <p class="subtitle">Capture, analyze, and understand network traffic</p>
+        </header>
+        
+        <div class="content">
+            <div class="panel">
+                <h2><i class="fas fa-code"></i> Python Code</h2>
+                <div class="code-container">
+                    <pre id="code">
+<span class="code-keyword">import</span> socket
+<span class="code-keyword">import</span> struct
+<span class="code-keyword">from</span> collections <span class="code-keyword">import</span> defaultdict
+
+<span class="code-keyword">class</span> <span class="code-function">PacketSniffer</span>:
+    <span class="code-keyword">def</span> <span class="code-function">__init__</span>(<span class="code-var">self</span>):
+        <span class="code-var">self</span>.socket = <span class="code-var">None</span>
+        <span class="code-var">self</span>.running = <span class="code-var">False</span>
+        <span class="code-var">self</span>.packet_count = 0
+        <span class="code-var">self</span>.protocol_stats = defaultdict(int)
+        
+    <span class="code-keyword">def</span> <span class="code-function">start_sniffing</span>(<span class="code-var">self</span>):
+        <span class="code-comment"># Create raw socket</span>
+        <span class="code-var">self</span>.socket = socket.socket(socket.AF_INET, socket.SOCK_RAW, socket.IPPROTO_IP)
+        <span class="code-var">self</span>.socket.bind((<span class="code-string">'0.0.0.0'</span>, 0))
+        <span class="code-var">self</span>.socket.setsockopt(socket.IPPROTO_IP, socket.IP_HDRINCL, 1)
+        <span class="code-var">self</span>.socket.ioctl(socket.SIO_RCVALL, socket.RCVALL_ON)
+        
+        <span class="code-var">self</span>.running = <span class="code-var">True</span>
+        <span class="code-keyword">print</span>(<span class="code-string">"Starting packet capture..."</span>)
+        
+        <span class="code-keyword">while</span> <span class="code-var">self</span>.running:
+            <span class="code-comment"># Receive packet</span>
+            packet, addr = <span class="code-var">self</span>.socket.recvfrom(65565)
+            <span class="code-var">self</span>.packet_count += 1
+            
+            <span class="code-comment"># Parse IP header</span>
+            ip_header = packet[0:20]
+            iph = struct.unpack(<span class="code-string">'!BBHHHBBH4s4s'</span>, ip_header)
+            
+            version_ihl = iph[0]
+            version = version_ihl >> 4
+            ihl = version_ihl & 0xF
+            iph_length = ihl * 4
+            ttl = iph[5]
+            protocol = iph[6]
+            s_addr = socket.inet_ntoa(iph[8])
+            d_addr = socket.inet_ntoa(iph[9])
+            
+            <span class="code-comment"># Parse transport layer protocol</span>
+            tcp_header = packet[iph_length:iph_length+20]
+            protocol_name = <span class="code-string">"Unknown"</span>
+            
+            <span class="code-keyword">if</span> protocol == 6:  <span class="code-comment"># TCP</span>
+                protocol_name = <span class="code-string">"TCP"</span>
+                tcph = struct.unpack(<span class="code-string">'!HHLLBBHHH'</span>, tcp_header)
+                sport = tcph[0]
+                dport = tcph[1]
+            <span class="code-keyword">elif</span> protocol == 17:  <span class="code-comment"># UDP</span>
+                protocol_name = <span class="code-string">"UDP"</span>
+                udph = struct.unpack(<span class="code-string">'!HHHH'</span>, tcp_header)
+                sport = udph[0]
+                dport = udph[1]
+            <span class="code-keyword">else</span>:
+                sport = 0
+                dport = 0
+                
+            <span class="code-var">self</span>.protocol_stats[protocol_name] += 1
+            
+            <span class="code-comment"># Extract payload (first 100 bytes)</span>
+            payload = packet[iph_length+20:iph_length+120]
+            payload_hex = <span class="code-string">' '</span>.join(<span class="code-keyword">format</span>(x, <span class="code-string">'02x'</span>) <span class="code-keyword">for</span> x <span class="code-keyword">in</span> payload)
+            
+            <span class="code-comment"># Display packet information</span>
+            <span class="code-keyword">print</span>(<span class="code-string">f"[</span>{<span class="code-var">self</span>.packet_count}<span class="code-string">] </span>{s_addr}<span class="code-string">:</span>{sport}<span class="code-string"> -> </span>{d_addr}<span class="code-string">:</span>{dport}<span class="code-string"> </span>{protocol_name}<span class="code-string">"</span>)
+            
+    <span class="code-keyword">def</span> <span class="code-function">stop_sniffing</span>(<span class="code-var">self</span>):
+        <span class="code-var">self</span>.running = <span class="code-var">False</span>
+        <span class="code-keyword">if</span> <span class="code-var">self</span>.socket:
+            <span class="code-var">self</span>.socket.ioctl(socket.SIO_RCVALL, socket.RCVALL_OFF)
+            <span class="code-var">self</span>.socket.close()
+        <span class="code-keyword">print</span>(<span class="code-string">"Packet capture stopped."</span>)
+        <span class="code-keyword">print</span>(<span class="code-string">f"Captured </span>{<span class="code-var">self</span>.packet_count}<span class="code-string"> packets."</span>)
+        <span class="code-keyword">print</span>(<span class="code-string">"Protocol statistics:"</span>)
+        <span class="code-keyword">for</span> proto, count <span class="code-keyword">in</span> <span class="code-var">self</span>.protocol_stats.items():
+            <span class="code-keyword">print</span>(<span class="code-string">f"  </span>{proto}<span class="code-string">: </span>{count}<span class="code-string">"</span>)
+
+<span class="code-comment"># Usage example</span>
+<span class="code-keyword">if</span> __name__ == <span class="code-string">"__main__"</span>:
+    sniffer = PacketSniffer()
+    <span class="code-keyword">try</span>:
+        sniffer.start_sniffing()
+    <span class="code-keyword">except</span> KeyboardInterrupt:
+        sniffer.stop_sniffing()
+</pre>
+                </div>
+                
+                <div class="controls">
+                    <button id="start-btn"><i class="fas fa-play"></i> Start Capture</button>
+                    <button id="stop-btn" class="stop"><i class="fas fa-stop"></i> Stop Capture</button>
+                </div>
+                
+                <div class="stats">
+                    <div class="stat">
+                        <div class="stat-value" id="packet-count">0</div>
+                        <div class="stat-label">Packets Captured</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value" id="tcp-count">0</div>
+                        <div class="stat-label">TCP Packets</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value" id="udp-count">0</div>
+                        <div class="stat-label">UDP Packets</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="panel">
+                <h2><i class="fas fa-list"></i> Captured Packets</h2>
+                <div class="table-container">
+                    <table class="packet-table">
+                        <thead>
+                            <tr>
+                                <th>No.</th>
+                                <th>Time</th>
+                                <th>Source</th>
+                                <th>Destination</th>
+                                <th>Protocol</th>
+                                <th>Length</th>
+                            </tr>
+                        </thead>
+                        <tbody id="packet-table-body">
+                            <!-- Packet rows will be added here -->
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="packet-details" id="packet-details">
+                    <h3><i class="fas fa-info-circle"></i> Packet Details</h3>
+                    <div class="detail-grid">
+                        <div class="detail-item">
+                            <div class="detail-label">Source IP</div>
+                            <div class="detail-value" id="detail-src-ip">-</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">Destination IP</div>
+                            <div class="detail-value" id="detail-dst-ip">-</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">Protocol</div>
+                            <div class="detail-value" id="detail-protocol">-</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">Source Port</div>
+                            <div class="detail-value" id="detail-src-port">-</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">Destination Port</div>
+                            <div class="detail-value" id="detail-dst-port">-</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">TTL</div>
+                            <div class="detail-value" id="detail-ttl">-</div>
+                        </div>
+                        <div class="detail-item" style="grid-column: 1 / -1;">
+                            <div class="detail-label">Payload (Hex)</div>
+                            <div class="detail-value" id="detail-payload">-</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Packet data for simulation
+        const packetData = [
+            { srcIp: '192.168.1.101', dstIp: '142.250.189.206', protocol: 'TCP', srcPort: 54216, dstPort: 443, ttl: 64, length: 154, payload: '17 03 03 00 31 5a 7d d2 49 29 2c 88 9a 37 6b 8b 9c 6c 7f 4a 9c 4c 9f 4b 8e 2c 8c 4a 8f 4b 9c 4c 9f 4b 8e 2c 8c 4a 8f 4b 9c 4c 9f' },
+            { srcIp: '142.250.189.206', dstIp: '192.168.1.101', protocol: 'TCP', srcPort: 443, dstPort: 54216, ttl: 112, length: 106, payload: '17 03 03 00 65 9a 7d d2 49 29 2c 88 9a 37 6b 8b 9c 6c 7f 4a 9c 4c 9f 4b 8e 2c 8c 4a 8f 4b 9c 4c 9f 4b 8e 2c 8c 4a 8f 4b 9c 4c 9f' },
+            { srcIp: '192.168.1.102', dstIp: '8.8.8.8', protocol: 'UDP', srcPort: 5353, dstPort: 53, ttl: 64, length: 78, payload: '86 2a 01 20 00 01 00 00 00 00 00 01 03 77 77 77 07 65 78 61 6d 70 6c 65 03 63 6f 6d 00 00 01 00 01' },
+            { srcIp: '8.8.8.8', dstIp: '192.168.1.102', protocol: 'UDP', srcPort: 53, dstPort: 5353, ttl: 54, length: 94, payload: '86 2a 81 80 00 01 00 01 00 00 00 00 03 77 77 77 07 65 78 61 6d 70 6c 65 03 63 6f 6d 00 00 01 00 01 c0 0c 00 01 00 01 00 00 00 3c 00 04 5d b8 d8 22' },
+            { srcIp: '192.168.1.101', dstIp: '52.114.128.68', protocol: 'TCP', srcPort: 49872, dstPort: 443, ttl: 64, length: 135, payload: '17 03 03 00 7a 5a 7d d2 49 29 2c 88 9a 37 6b 8b 9c 6c 7f 4a 9c 4c 9f 4b 8e 2c 8c 4a 8f 4b 9c 4c 9f 4b 8e 2c 8c 4a 8f 4b 9c 4c 9f 4b 8e 2c 8c 4a 8f 4b 9c 4c 9f' },
+            { srcIp: '52.114.128.68', dstIp: '192.168.1.101', protocol: 'TCP', srcPort: 443, dstPort: 49872, ttl: 117, length: 98, payload: '17 03 03 00 5d 9a 7d d2 49 29 2c 88 9a 37 6b 8b 9c 6c 7f 4a 9c 4c 9f 4b 8e 2c 8c 4a 8f 4b 9c 4c 9f 4b 8e 2c 8c 4a 8f 4b 9c 4c 9f' },
+            { srcIp: '192.168.1.101', dstIp: '239.255.255.250', protocol: 'UDP', srcPort: 49673, dstPort: 1900, ttl: 1, length: 173, payload: '4d 2d 53 45 41 52 43 48 20 2a 20 48 54 54 50 2f 31 2e 31 0d 0a 48 4f 53 54 3a 20 32 33 39 2e 32 35 35 2e 32 35 35 2e 32 35 30 3a 31 39 30 30 0d 0a 4d 41 4e 3a 20 22 73 73 64 70 3a 64 69 73 63 6f 76 65 72 22 0d 0a 4d 58 3a 20 31 0d 0a 53 54 3a 20 75 72 6e 3a 64 69 61 6c 2d 6d 75 6c 74 69 73 63 72 65 65 6e 2d 6f 72 67 3a 73 65 72 76 69 63 65 3a 64 69 61 6c 3a 31 0d 0a' }
+        ];
+
+        let packetCount = 0;
+        let tcpCount = 0;
+        let udpCount = 0;
+        let captureInterval;
+        const packetTableBody = document.getElementById('packet-table-body');
+        const packetDetails = document.getElementById('packet-details');
+        
+        // Update statistics
+        function updateStats() {
+            document.getElementById('packet-count').textContent = packetCount;
+            document.getElementById('tcp-count').textContent = tcpCount;
+            document.getElementById('udp-count').textContent = udpCount;
+        }
+        
+        // Add a packet to the table
+        function addPacketToTable(packet) {
+            packetCount++;
+            if (packet.protocol === 'TCP') tcpCount++;
+            if (packet.protocol === 'UDP') udpCount++;
+            
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>${packetCount}</td>
+                <td>${new Date().toLocaleTimeString()}</td>
+                <td>${packet.srcIp}:${packet.srcPort}</td>
+                <td>${packet.dstIp}:${packet.dstPort}</td>
+                <td><span class="protocol ${packet.protocol.toLowerCase()}">${packet.protocol}</span></td>
+                <td>${packet.length} bytes</td>
+            `;
+            
+            // Add click event to show packet details
+            row.addEventListener('click', () => {
+                showPacketDetails(packet);
+            });
+            
+            packetTableBody.appendChild(row);
+            updateStats();
+            
+            // Auto-scroll to the bottom
+            packetTableBody.parentElement.scrollTop = packetTableBody.parentElement.scrollHeight;
+        }
+        
+        // Show packet details
+        function showPacketDetails(packet) {
+            document.getElementById('detail-src-ip').textContent = packet.srcIp;
+            document.getElementById('detail-dst-ip').textContent = packet.dstIp;
+            document.getElementById('detail-protocol').textContent = packet.protocol;
+            document.getElementById('detail-src-port').textContent = packet.srcPort;
+            document.getElementById('detail-dst-port').textContent = packet.dstPort;
+            document.getElementById('detail-ttl').textContent = packet.ttl;
+            document.getElementById('detail-payload').textContent = packet.payload;
+            
+            packetDetails.style.display = 'block';
+        }
+        
+        // Start packet capture simulation
+        function startCapture() {
+            clearInterval(captureInterval);
+            
+            // Add initial packets
+            for (let i = 0; i < 3; i++) {
+                const packet = packetData[i % packetData.length];
+                addPacketToTable({...packet});
+            }
+            
+            // Continue adding packets at random intervals
+            captureInterval = setInterval(() => {
+                const randomPacket = packetData[Math.floor(Math.random() * packetData.length)];
+                addPacketToTable({...randomPacket});
+            }, 1500);
+        }
+        
+        // Stop packet capture
+        function stopCapture() {
+            clearInterval(captureInterval);
+        }
+        
+        // Event listeners for buttons
+        document.getElementById('start-btn').addEventListener('click', startCapture);
+        document.getElementById('stop-btn').addEventListener('click', stopCapture);
+        
+        // Initialize with some packets
+        startCapture();
+    </script>
+</body>
+</html>
